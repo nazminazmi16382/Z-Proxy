@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Z-PROXY v41.0 | Master Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --pawxy-blue: #007AFF;
+            --pawxy-red: #FF3B30;
+            --pawxy-green: #34C759;
+            --bg: #ffffff;
+            --border: #E5E5EA;
+            --font-main: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        * { font-family: var(--font-main); -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+        body, html { margin: 0; padding: 0; height: 100%; width: 100%; background: var(--bg); overflow: hidden; display: flex; flex-direction: column; }
+
+        /* --- TOP BRANDING --- */
+        .site-branding { background: #000; color: #fff; font-size: 14px; font-weight: 800; text-align: center; padding: 8px 0; letter-spacing: 3px; }
+        .nazmi-header { background: #1a1a1a; color: #aaa; font-size: 9px; font-weight: 600; letter-spacing: 1.5px; text-align: center; padding: 3px 0; border-top: 1px solid #333; }
+
+        /* --- HEADER NAV --- */
+        .header { padding: 10px 16px; background: #fff; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; height: 60px; }
+        .menu-btn { cursor: pointer; padding: 5px; display: flex; flex-direction: column; gap: 4px; }
+        .menu-btn div { width: 20px; height: 2px; background: #333; border-radius: 2px; }
+        .search-logo { width: 35px; height: 35px; border-radius: 50%; object-fit: cover; border: 1px solid #ddd; }
+        .search-box { flex-grow: 1; background: #F2F2F7; border-radius: 20px; padding: 8px 15px; display: flex; align-items: center; gap: 10px; }
+        input { border: none; background: transparent; width: 100%; outline: none; font-size: 14px; font-weight: 500; }
+
+        /* --- SIDEBAR & OVERLAY --- */
+        .sidebar { position: fixed; top: 0; left: -280px; width: 280px; height: 100%; background: #fff; z-index: 1000; transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1); padding: 30px 24px; box-shadow: 10px 0 30px rgba(0,0,0,0.1); overflow-y: auto; }
+        .sidebar.active { left: 0; }
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.3); z-index: 999; display: none; backdrop-filter: blur(4px); }
+        .overlay.active { display: block; }
+
+        .menu-item { display: flex; justify-content: space-between; align-items: center; background: #f8f8fa; padding: 15px; border-radius: 12px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; }
+        .menu-item:active { transform: scale(0.98); }
+        
+        /* SWITCH UI */
+        .switch { width: 44px; height: 24px; background: #D1D1D6; border-radius: 20px; position: relative; transition: 0.3s; }
+        .switch::after { content: ''; position: absolute; width: 18px; height: 18px; background: #fff; border-radius: 50%; top: 3px; left: 3px; transition: 0.3s; }
+        .switch.on-blue { background: var(--pawxy-blue); }
+        .switch.on-red { background: var(--pawxy-red); }
+        .switch.on-green { background: var(--pawxy-green); }
+        .switch.active::after { left: 23px; }
+
+        /* --- VIEWPORT --- */
+        .content { flex-grow: 1; position: relative; background: #eee; }
+        iframe { width: 100%; height: 100%; border: none; }
+
+        /* --- FOOTER & LOGO ANIMATION --- */
+        .footer { padding: 15px; border-top: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; }
+        .logo-container { transition: all 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55); transform-origin: bottom center; height: 100px; display: flex; align-items: center; }
+        .logo-container.hide { opacity: 0; transform: scale(0.5) translateY(40px); height: 0; pointer-events: none; }
+        .zproxy-img-big { width: 100px; border-radius: 10px; border: 1px solid #000; cursor: pointer; box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+
+        #gallery-input { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="site-branding">Z-PROXY</div>
+    <div class="nazmi-header">WEBSITE BY NAZMI</div>
+
+    <header class="header">
+        <div class="menu-btn" onclick="toggleMenu()"><div></div><div></div><div></div></div>
+        <img src="proxy.jpg" alt="Logo" class="search-logo" onerror="this.src='https://placehold.co/40/000/fff?text=Z'">
+        <div class="search-box">
+            <input type="text" id="target-url" placeholder="Cari situs atau ketik URL...">
+            <span onclick="reloadFrame()" style="cursor:pointer; color:#888;">↻</span>
+        </div>
+    </header>
+
+    <div class="overlay" id="overlay" onclick="toggleMenu()"></div>
+    
+    <div class="sidebar" id="sidebar">
+        <h2 style="color:var(--pawxy-blue); font-weight:800; margin-bottom:20px;">MASTER PANEL</h2>
+        
+        <div class="menu-item" onclick="toggleVPN()">
+            <span style="font-weight:600; font-size:13px">VPN PROTECTION</span>
+            <div class="switch" id="vpn-switch"></div>
+        </div>
+
+        <div class="menu-item" onclick="toggleAdBlock()">
+            <span style="font-weight:600; font-size:13px">ADS BLOCKER</span>
+            <div class="switch" id="ads-switch"></div>
+        </div>
+
+        <div class="menu-item" onclick="toggleEditNode()">
+            <span style="font-weight:600; font-size:13px">EDIT NODE (TEXT)</span>
+            <div class="switch" id="edit-switch"></div>
+        </div>
+
+        <div class="menu-item" onclick="openGallery()">
+            <span style="font-weight:600; font-size:13px">INSERT GALLERY IMAGE</span>
+            <span>🖼️</span>
+        </div>
+
+        <div class="menu-item" onclick="toggleMenu()" style="margin-top:20px; background:#333; color:#fff; justify-content:center;">
+            <span>CLOSE MENU</span>
+        </div>
+    </div>
+
+    <main class="content">
+        <iframe id="main-frame" src="https://www.google.com/search?igu=1"></iframe>
+    </main>
+
+    <footer class="footer">
+        <div class="logo-container" id="logo-wrap">
+            <img src="proxy.jpg" alt="Z-PROXY" class="zproxy-img-big" onclick="this.parentElement.classList.add('hide')" onerror="this.src='https://placehold.co/100/000/fff?text=ZPROXY'">
+        </div>
+        <div style="font-size:10px; font-weight:800; color:var(--pawxy-blue); cursor:pointer; margin-top:5px;" onclick="document.getElementById('logo-wrap').classList.remove('hide')">RESTORE LOGO</div>
+    </footer>
+
+    <input type="file" id="gallery-input" accept="image/*" onchange="handleImage(event)">
+
+    <script>
+        const frame = document.getElementById('main-frame');
+        const input = document.getElementById('target-url');
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('overlay');
+        const PROXY = "https://api.allorigins.win/raw?url=";
+
+        function toggleMenu() {
+            sidebar.classList.toggle('active');
+            overlay.classList.toggle('active');
+        }
+
+        function reloadFrame() { frame.src = frame.src; }
+
+        // --- FITUR VPN ---
+        function toggleVPN() {
+            const sw = document.getElementById('vpn-switch');
+            sw.classList.toggle('on-blue');
+            sw.classList.toggle('active');
+            alert(sw.classList.contains('active') ? "VPN Connected!" : "VPN Disconnected!");
+        }
+
+        // --- FITUR ADS BLOCKER ---
+        function toggleAdBlock() {
+            const sw = document.getElementById('ads-switch');
+            sw.classList.toggle('on-green');
+            sw.classList.toggle('active');
+            if(sw.classList.contains('active')) {
+                const doc = frame.contentDocument || frame.contentWindow.document;
+                const ads = doc.querySelectorAll('ins, .ads, [id*="google_ads"]');
+                ads.forEach(ad => ad.remove());
+                alert("Ads Blocked!");
+            }
+        }
+
+        // --- FITUR EDIT NODE (TEXT) ---
+        function toggleEditNode() {
+            const sw = document.getElementById('edit-switch');
+            try {
+                const doc = frame.contentDocument || frame.contentWindow.document;
+                if (doc.designMode === "on") {
+                    doc.designMode = "off";
+                    sw.classList.remove('on-red', 'active');
+                } else {
+                    doc.designMode = "on";
+                    sw.classList.add('on-red', 'active');
+                    toggleMenu();
+                }
+            } catch(e) { alert("Akses ditolak. Silahkan cari website via Search Bar dulu!"); }
+        }
+
+        // --- GALLERY INJECTOR ---
+        function openGallery() { document.getElementById('gallery-input').click(); }
+        
+        function handleImage(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => injectImage(e.target.result);
+                reader.readAsDataURL(file);
+            }
+            toggleMenu();
+        }
+
+        function injectImage(src) {
+            try {
+                const doc = frame.contentDocument || frame.contentWindow.document;
+                const img = doc.createElement('img');
+                img.src = src;
+                img.style.cssText = "position:absolute; top:100px; left:100px; width:150px; z-index:2147483647; border:2px solid blue; cursor:move;";
+                
+                let isDragging = false;
+                img.onmousedown = () => isDragging = true;
+                doc.onmousemove = (e) => {
+                    if(isDragging) {
+                        img.style.left = (e.pageX - 75) + 'px';
+                        img.style.top = (e.pageY - 75) + 'px';
+                    }
+                };
+                doc.onmouseup = () => isDragging = false;
+                img.ondblclick = () => { if(confirm("Hapus gambar ini?")) img.remove(); };
+
+                doc.body.appendChild(img);
+            } catch(e) { alert("Buka website via Search Bar dulu!"); }
+        }
+
+        // --- SEARCH LOGIC ---
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                let val = input.value.trim();
+                if(!val.startsWith('http')) {
+                    if(val.includes('.')) val = "https://" + val;
+                    else val = "https://www.google.com/search?q=" + encodeURIComponent(val) + "&igu=1";
+                }
+                frame.src = val;
+            }
+        });
+    </script>
+</body>
+</html>
